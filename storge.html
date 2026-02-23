@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #131316;
+    --card: #1c1c21;
+    --border: #2a2a32;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f2;
+    --muted: #6b6b7a;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 32px 48px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,11,0.92);
+    backdrop-filter: blur(16px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2.2rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .logo span {
+    color: var(--text);
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 24px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .stats-bar strong {
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 48px 48px 80px;
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 64px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 48px;
+  }
+
+  .upload-zone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(232,255,71,0.03));
+    pointer-events: none;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(232,255,71,0.03);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 60px rgba(232,255,71,0.06);
+  }
+
+  .upload-zone.dragover {
+    border-style: solid;
+    background: rgba(232,255,71,0.06);
+  }
+
+  .upload-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(232,255,71,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 1.8rem;
+    transition: transform 0.2s;
+  }
+
+  .upload-zone:hover .upload-icon {
+    transform: scale(1.1);
+  }
+
+  .upload-zone h2 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .upload-zone p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+  }
+
+  #file-input { display: none; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:hover {
+    background: #d4e83c;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(232,255,71,0.25);
+  }
+
+  /* Section Header */
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .section-header h3 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.4rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .count-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 2px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Search */
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    align-items: center;
+  }
+
+  .search-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus { border-color: var(--accent); }
+
+  .sort-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .image-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    animation: fadeIn 0.3s ease forwards;
+    opacity: 0;
+    position: relative;
+    group: true;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .image-card:hover {
+    border-color: rgba(232,255,71,0.3);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .card-thumb {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    display: block;
+    background: var(--surface);
+  }
+
+  .card-info {
+    padding: 12px 14px;
+  }
+
+  .card-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .card-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .image-card:hover .card-actions { opacity: 1; }
+
+  .action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+
+  .action-btn.delete {
+    background: rgba(255,60,60,0.85);
+    color: white;
+  }
+
+  .action-btn.download {
+    background: rgba(232,255,71,0.85);
+    color: #000;
+  }
+
+  .action-btn:hover { transform: scale(1.1); }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 80px 40px;
+    color: var(--muted);
+    display: none;
+  }
+
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 0.95rem; }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox.open { display: flex; }
+
+  .lightbox-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    animation: lbIn 0.25s ease;
+  }
+
+  @keyframes lbIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .lightbox-info {
+    text-align: center;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .lightbox-info strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+  .lightbox-close {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .lightbox-close:hover { background: var(--accent); color: #000; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #000;
+    padding: 12px 24px;
+    border-radius: 100px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    z-index: 9999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Loading */
+  .loading-bar {
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    transition: width 0.3s;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 20px 20px 16px; }
+    main { padding: 24px 20px 60px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .upload-zone { padding: 40px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-bar" id="loading-bar"></div>
+
+<header>
+  <div class="logo">Image<span>Vault</span></div>
+  <div class="stats-bar">
+    <div><strong id="total-count">0</strong><br>Photos</div>
+    <div><strong id="total-size">0 MB</strong><br>Stored</div>
+  </div>
+</header>
+
+<main>
+  <div class="upload-zone" id="upload-zone">
+    <div class="upload-icon">📸</div>
+    <h2>Drop Images Here</h2>
+    <p>Drag & drop or click to upload — stored permanently in your browser</p>
+    <button class="btn" onclick="document.getElementById('file-input').click()">
+      ＋ Choose Files
+    </button>
+    <input type="file" id="file-input" accept="image/*" multiple>
+  </div>
+
+  <div class="section-header">
+    <h3>Your Gallery</h3>
+    <span class="count-badge" id="count-badge">0 images</span>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" class="search-input" id="search" placeholder="Search by name…">
+    <select class="sort-select" id="sort">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="name">Name A–Z</option>
+      <option value="size">Largest first</option>
+    </select>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">🖼️</div>
+    <p>No images yet — upload some to get started!</p>
+  </div>
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="document.getElementById('lightbox').classList.remove('open')">✕</button>
+  <div class="lightbox-content">
+    <img id="lb-img" src="" alt="">
+    <div class="lightbox-info">
+      <strong id="lb-name"></strong>
+      <span id="lb-meta"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DB_KEY = 'imagevault_images';
+let images = [];
+let currentSearch = '';
+let currentSort = 'newest';
+
+// ── Persistent Storage helpers ──────────────────────────────────────────────
+
+async function saveImages() {
+  try {
+    await window.storage.set(DB_KEY, JSON.stringify(images));
+  } catch(e) {
+    // fallback to localStorage if available
+    try { localStorage.setItem(DB_KEY, JSON.stringify(images)); } catch(_){}
+  }
+}
+
+async function loadImages() {
+  // Try window.storage first
+  if (window.storage) {
+    try {
+      const result = await window.storage.get(DB_KEY);
+      if (result && result.value) {
+        images = JSON.parse(result.value);
+        return;
+      }
+    } catch(e) {}
+  }
+  // Fallback: localStorage
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) images = JSON.parse(raw);
+  } catch(e) { images = []; }
+}
+
+// ── UI Helpers ────────────────────────────────────────────────────────────
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function setLoading(pct) {
+  const bar = document.getElementById('loading-bar');
+  bar.style.width = pct + '%';
+  if (pct >= 100) setTimeout(() => bar.style.width = '0', 400);
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+function formatDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function updateStats() {
+  const total = images.length;
+  const size = images.reduce((a, img) => a + (img.size || 0), 0);
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('total-size').textContent = formatSize(size);
+  document.getElementById('count-badge').textContent = total + ' image' + (total !== 1 ? 's' : '');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+
+function filteredSorted() {
+  let list = [...images];
+  if (currentSearch) {
+    list = list.filter(i => i.name.toLowerCase().includes(currentSearch.toLowerCase()));
+  }
+  if (currentSort === 'newest') list.sort((a,b) => b.ts - a.ts);
+  else if (currentSort === 'oldest') list.sort((a,b) => a.ts - b.ts);
+  else if (currentSort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+  else if (currentSort === 'size') list.sort((a,b) => b.size - a.size);
+  return list;
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty-state');
+  const list = filteredSorted();
+  grid.innerHTML = '';
+  if (!list.length) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  list.forEach((img, i) => {
+    const card = document.createElement('div');
+    card.className = 'image-card';
+    card.style.animationDelay = (i * 0.04) + 's';
+    card.innerHTML = `
+      <img class="card-thumb" src="${img.data}" alt="${img.name}" loading="lazy">
+      <div class="card-info">
+        <div class="card-name" title="${img.name}">${img.name}</div>
+        <div class="card-meta">
+          <span>${formatDate(img.ts)}</span>
+          <span>${formatSize(img.size)}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="action-btn download" title="Download" onclick="downloadImg('${img.id}', event)">⬇</button>
+        <button class="action-btn delete" title="Delete" onclick="deleteImg('${img.id}', event)">✕</button>
+      </div>
+    `;
+    card.addEventListener('click', () => openLightbox(img));
+    grid.appendChild(card);
+  });
+
+  updateStats();
+}
+
+// ── Image ops ────────────────────────────────────────────────────────────
+
+function readFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addFiles(files) {
+  const arr = Array.from(files);
+  if (!arr.length) return;
+  setLoading(20);
+  let added = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const file = arr[i];
+    if (!file.type.startsWith('image/')) continue;
+    const data = await readFile(file);
+    images.unshift({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2),
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      ts: Date.now(),
+      data
+    });
+    added++;
+    setLoading(20 + ((i+1)/arr.length)*70);
+  }
+  await saveImages();
+  setLoading(100);
+  render();
+  toast(`✓ ${added} image${added!==1?'s':''} saved to vault`);
+}
+
+async function deleteImg(id, e) {
+  e.stopPropagation();
+  images = images.filter(i => i.id !== id);
+  await saveImages();
+  render();
+  toast('Image removed');
+}
+
+function downloadImg(id, e) {
+  e.stopPropagation();
+  const img = images.find(i => i.id === id);
+  if (!img) return;
+  const a = document.createElement('a');
+  a.href = img.data;
+  a.download = img.name;
+  a.click();
+}
+
+// ── Lightbox ─────────────────────────────────────────────────────────────
+
+function openLightbox(img) {
+  document.getElementById('lb-img').src = img.data;
+  document.getElementById('lb-name').textContent = img.name;
+  document.getElementById('lb-meta').textContent = `${formatSize(img.size)} · ${formatDate(img.ts)}`;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox(e) {
+  if (e.target === document.getElementById('lightbox')) {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+});
+
+// ── Events ────────────────────────────────────────────────────────────────
+
+document.getElementById('file-input').addEventListener('change', e => {
+  addFiles(e.target.files);
+  e.target.value = '';
+});
+
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('dragover');
+  addFiles(e.dataTransfer.files);
+});
+zone.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') document.getElementById('file-input').click();
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  currentSearch = e.target.value;
+  render();
+});
+
+document.getElementById('sort').addEventListener('change', e => {
+  currentSort = e.target.value;
+  render();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+
+(async () => {
+  await loadImages();
+  render();
+  updateStats();
+})();
+</script>
+</body>
+</html>
